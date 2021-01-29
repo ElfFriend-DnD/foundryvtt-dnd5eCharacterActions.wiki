@@ -12,5 +12,17 @@ This is a problem because while most support this, not all do. For Example: the 
 > #### Core Assumption
 > The onus should not be on the Augmentation Module to support each individual character sheet, as new ones might come and go with the seasons.
 
+### Duplication of Layout (and probably data)
+Having the same field on the FormApplication twice can cause extreme database bloat if they both try to save data at once. Additionally, doubled up tabs and such look bad.
 
+## Patterns to negate these problems
 
+I believe Character Actions has struck an elegant balance in how it tackles these problems.
+
+### Customizable DOM Injection
+If a module desires, it can inject the Character Actions list into its own DOM anywhere it pleases. Most likely this should happen during `activateListeners()` as that runs immediately after the Application's DOM is painted. With a little jQuery, you can put the output HTML of the module's API function wherever you need it.
+
+When that happens, Character Actions keeps track of what Application Ids are rendering it, and then prevents multiple renders at once within that appId.
+
+### Duplicates
+Because Character Actions keeps track of which Applications are rendering it, we prevent duplication by simply not injecting the tab ourself if it's already present on the Application.
