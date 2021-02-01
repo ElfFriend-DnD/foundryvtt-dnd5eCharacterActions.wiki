@@ -74,7 +74,7 @@ See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/
       // inject the HTML
       actionsTab.html(actionsTabHtml);
     } catch (e) {
-      log(true, e);
+      console.warn(e);
     }
 
     // after injecting, activate listeners like normal
