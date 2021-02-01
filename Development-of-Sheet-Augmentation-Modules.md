@@ -60,7 +60,27 @@ If no modules call `renderActionsList` for a given character sheet render, we in
 ```
 See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L198)
 
-#### Listener Activation
+#### Third Party Implementation
+
+```ts
+  async activateListeners(html) {
+    try {
+      // this module already has a placeholder element where it wants the actions tab to go
+      const actionsTab = html.find('.actions');
+
+      // get the HTML to inject from the CAL5E globalThis function
+      const actionsTabHtml = $(await CAL5E.renderActionsList(this.actor, this.appId));
+
+      // inject the HTML
+      actionsTab.html(actionsTabHtml);
+    } catch (e) {
+      log(true, e);
+    }
+
+    // after injecting, activate listeners like normal
+    super.activateListeners(html);
+  }
+```
 
 By allowing other modules to inject the DOM during their own DOM creation processes, we also partially solve the issue of Activating Listeners. The fallback injection must still activate its own listeners however, I haven't yet discovered an elegant solution to that problem.
 ___
