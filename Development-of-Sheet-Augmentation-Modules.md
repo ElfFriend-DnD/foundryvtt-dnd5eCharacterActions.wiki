@@ -41,6 +41,17 @@ async function renderActionsList(actorData: Actor5eCharacter, appId) {
 See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L88)
 
 
+If no modules call `renderActionsList` for a given character sheet render, we inject it ourself in the `renderActor5eSheet` hook.
+```ts
+  if (actionsActionsListRenderers.has(app.appId)) {
+    return;
+  }
+
+  addActionsTab(app, html, data);
+```
+See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L198)
+
+___
 
 ### Duplicates
 Because Character Actions keeps track of which Applications are rendering it, we prevent duplication by simply not injecting the tab ourself if it's already present on the Application.
@@ -63,3 +74,13 @@ async function renderActionsList(actorData: Actor5eCharacter, appId) {
 
 ```
 See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L34)
+
+___
+
+## Cleanup Patterns
+There are a lot of cleanups needed with this way of injecting into the DOM of another character sheet and keeping track of duplicates, but the benefits are that this module is the only one that needs to worry about them. The `renderActorSheet5e` hook fires for all character sheets, and registers all of the cleanup hooks necessary to enable actor sheet updates for both the fallback injection or any module's DIY injection.
+
+See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L144)
+
+### Issues
+There is one issue which presents itself with the fallback injection, since the DOM for the Actions Tab doesn't exist in the brief moment while the character sheet is created, the tab is navigated away from any time the actor is updated. This issue does not exist if the character sheet implements the DIY injection.
