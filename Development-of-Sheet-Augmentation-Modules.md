@@ -2,6 +2,8 @@ This is a primer on the decisions and rationales I made which I hope will serve 
 
 An "Actor Sheet Augmentation Module" is any module which adds content to an Actor Sheet. These are very common as there's a lot of neat stuff surrounding the actors of a system which the base system might not support.
 
+___
+
 ## Problems facing ASAMs
 
 ### Different Actor Sheet Layouts
@@ -12,8 +14,15 @@ This is a problem because while most support this, not all do. For Example: the 
 > #### Core Assumption
 > The onus should not be on the Augmentation Module to support each individual character sheet, as new ones might come and go with the seasons.
 
+
 ### Duplication of Layout (and probably data)
 Having the same field on the FormApplication twice can cause extreme database bloat if they both try to save data at once. Additionally, doubled up tabs and such look bad.
+
+
+### Activating Listeners
+Since an ASAM necessarily must inject its HTML after the rest of the sheet has initiated, the sheet's normal listeners are not applied to its DOM elements.
+
+___
 
 ## Patterns to negate these problems
 
