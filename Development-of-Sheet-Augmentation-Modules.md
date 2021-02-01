@@ -60,6 +60,7 @@ If no modules call `renderActionsList` for a given character sheet render, we in
 ```
 See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L198)
 
+#### Listener Activation
 
 By allowing other modules to inject the DOM during their own DOM creation processes, we also partially solve the issue of Activating Listeners. The fallback injection must still activate its own listeners however, I haven't yet discovered an elegant solution to that problem.
 ___
