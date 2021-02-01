@@ -24,5 +24,42 @@ If a module desires, it can inject the Character Actions list into its own DOM a
 
 When that happens, Character Actions keeps track of what Application Ids are rendering it, and then prevents multiple renders at once within that appId.
 
+```ts
+async function renderActionsList(actorData: Actor5eCharacter, appId) {
+  // guards against duplicates
+
+  const data = await getActorActionsData(actorData);
+
+  return renderTemplate(`modules/${MODULE_ID}/templates/actor-actions-list.hbs`, data);
+}
+
+// Hooks.once('init'...
+  globalThis[MODULE_ABBREV] = {
+    renderActionsList,
+  };
+```
+See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L88)
+
+
+
 ### Duplicates
 Because Character Actions keeps track of which Applications are rendering it, we prevent duplication by simply not injecting the tab ourself if it's already present on the Application.
+
+```ts
+const actionsActionsListRenderers = new Set(); // Set ensures these will always be unique within the set
+
+// renderActionsTab()
+async function renderActionsList(actorData: Actor5eCharacter, appId) {
+  // check if what is rendering this is an Application and that that application does not currently render an ActionsList
+  if (!!appId && actionsActionsListRenderers.has(appId)) {
+    return;
+  }
+
+  // add this appId to the list of renderers
+  actionsActionsListRenderers.add(appId);
+
+  // get html and return
+}
+
+```
+See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L34)
