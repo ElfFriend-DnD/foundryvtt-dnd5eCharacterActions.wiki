@@ -29,14 +29,10 @@ ___
 I believe Character Actions has struck an elegant balance in how it tackles these problems.
 
 ### Customizable DOM Injection
-If a module desires, it can inject the Character Actions list into its own DOM anywhere it pleases. Most likely this should happen during `activateListeners()` as that runs immediately after the Application's DOM is painted. With a little jQuery, you can put the output HTML of the module's API function wherever you need it.
-
-When that happens, Character Actions keeps track of what Application Ids are rendering it, and then prevents multiple renders at once within that appId.
+If a module desires, it can inject the Character Actions list into its own DOM anywhere it pleases. Most likely this should happen during `_renderInner()` as that runs immediately after the Application's DOM is created but before it is injected. With a little jQuery, you can put the output HTML of the module's API function wherever you need it.
 
 ```ts
 async function renderActionsList(actorData: Actor5eCharacter, appId) {
-  // guards against duplicates
-
   const data = await getActorActionsData(actorData);
 
   return renderTemplate(`modules/${MODULE_ID}/templates/actor-actions-list.hbs`, data);
@@ -47,38 +43,38 @@ async function renderActionsList(actorData: Actor5eCharacter, appId) {
     renderActionsList,
   };
 ```
-See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L88)
+See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L58)
 
 
-If no modules call `renderActionsList` for a given character sheet render, we inject it ourself in the `renderActor5eSheet` hook.
+If the sheet hooks are called and the HTML provided in those hooks doesn't contain the expected html, we inject it ourself in the `renderActor5eSheet` hook.
 ```ts
-  if (actionsActionsListRenderers.has(app.appId)) {
+  const actionsList = $(html).find('.character-actions-dnd5e');
+
+  if (!!actionsList.length) {
     return;
   }
 
   addActionsTab(app, html, data);
 ```
-See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L198)
+See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L96)
 
 #### Third Party Implementation
+The best place to inject HTML in a sheet module is `_renderInner` as it is awaited in the render function and happens before listeners are activated.
 
 ```ts
-  async activateListeners(html) {
+  async _renderInner(...args) {
+    const html = await super._renderInner(...args);
+
     try {
-      // this module already has a placeholder element where it wants the actions tab to go
       const actionsTab = html.find('.actions');
 
-      // get the HTML to inject from the CAL5E globalThis function
-      const actionsTabHtml = $(await CAL5E.renderActionsList(this.actor, this.appId));
-
-      // inject the HTML
+      const actionsTabHtml = $(await CAL5E.renderActionsList(this.actor));
       actionsTab.html(actionsTabHtml);
     } catch (e) {
-      console.warn(e);
+      log(true, e);
     }
 
-    // after injecting, activate listeners like normal
-    super.activateListeners(html);
+    return html;
   }
 ```
 
@@ -86,33 +82,9 @@ By allowing other modules to inject the DOM during their own DOM creation proces
 ___
 
 ### Duplicates
-Because Character Actions keeps track of which Applications are rendering it, we prevent duplication by simply not injecting the tab ourself if it's already present on the Application.
-
-```ts
-const actionsActionsListRenderers = new Set(); // Set ensures these will always be unique within the set
-
-// renderActionsTab()
-async function renderActionsList(actorData: Actor5eCharacter, appId) {
-  // check if what is rendering this is an Application and that that application does not currently render an ActionsList
-  if (!!appId && actionsActionsListRenderers.has(appId)) {
-    return;
-  }
-
-  // add this appId to the list of renderers
-  actionsActionsListRenderers.add(appId);
-
-  // get html and return
-}
-
-```
-See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L34)
+Because Character Actions checks if it exists first, we prevent duplication by simply not injecting the tab ourself if it's already present on the Application.
 
 ___
-
-## Cleanup Patterns
-There are a lot of cleanups needed with this way of injecting into the DOM of another character sheet and keeping track of duplicates, but the benefits are that this module is the only one that needs to worry about them. The `renderActorSheet5e` hook fires for all character sheets, and registers all of the cleanup hooks necessary to enable actor sheet updates for both the fallback injection or any module's DIY injection.
-
-See: [src/foundryvtt-dnd5eCharacterActions.ts](https://github.com/ElfFriend-DnD/foundryvtt-dnd5eCharacterActions/blob/main/src/foundryvtt-dnd5eCharacterActions.ts#L144)
 
 ### Issues
 There is one issue which presents itself with the fallback injection, since the DOM for the Actions Tab doesn't exist in the brief moment while the character sheet is created, the tab is navigated away from any time the actor is updated. This issue does not exist if the character sheet implements the DIY injection.
